@@ -1,86 +1,70 @@
-# Big_Data_Project
-Covid_Vaccination_Anaalysis using Dataflow
-# COVID-19 Vaccination Progress Analysis using Google Dataflow
+# COVID-19 Vaccination Analytics Pipeline on Google Cloud
 
-## Contributors
-- Shwetarani
-- Samhitha Upadhyaya
-- Vamshi Krushna  
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Apache Beam](https://img.shields.io/badge/Apache%20Beam-FF6D00?logo=apache&logoColor=white) ![Google Cloud](https://img.shields.io/badge/Google%20Cloud-4285F4?logo=googlecloud&logoColor=white) ![BigQuery](https://img.shields.io/badge/BigQuery-669DF6?logo=googlebigquery&logoColor=white)
 
-## Introduction
-The COVID-19 pandemic has led countries worldwide to embark on extensive vaccination programs to curb the spread of the disease. This project focuses on analyzing the ongoing vaccination progress across different countries by creating a data analytics pipeline utilizing Google Dataflow. Our aim is to provide insights into various aspects of global vaccination efforts, such as the most widely used vaccines and countries with the highest vaccination rates.
+A **batch + streaming data pipeline** on Google Cloud Platform that ingests global COVID-19 vaccination data, transforms it with **Apache Beam on Cloud Dataflow**, stores it in **BigQuery**, and visualizes it in **Google Data Studio** (Looker Studio).
 
-## Dataset Description
-The dataset "COVID 19 World Vaccination Progress" sourced from "Our World in Data" contains country-wise data on COVID-19 vaccinations. It encompasses daily vaccination information from December 12, 2020, to the present and is continually updated. Key data points include total vaccinations, people vaccinated, people fully vaccinated, daily vaccinations, and vaccination percentages.
+Built as a team project for DATA 228 (Big Data Technologies) at San José State University.
 
-## GCP Services Used
-### Data Ingestion
-- Google Cloud Storage
-- Google Cloud PubSub
-- Google Cloud Functions
-### Data Preparation and Processing
-- Google Cloud DataFlow
-### Processed Data Storage
-- Google Cloud BigQuery
-### Data Visualization
-- Google Data Studio
+## Architecture
 
-## Installation
-- Install pip
-- Set up a Python environment
-- `pip install apache-beam`
-- `pip install google-cloud-storage`
-- `pip install google-cloud-bigquery`
-- `pip install google-cloud-Pub/Sub`
+```text
+ Batch CSV ─► Cloud Storage ─► Cloud Function ─┐
+                                                ├─► Pub/Sub ─► Dataflow (Apache Beam) ─► BigQuery ─► Data Studio
+ Streaming records ─► Python publisher ────────┘
+```
 
-## Visualizing Vaccination Progress Analytics Pipeline
-- Streaming data is published to the PubSub topic.
-- Batch data is read by publishing metadata to the PubSub topic using Cloud Functions.
-- DataFlow reads batch and streaming data from the PubSub topics and transforms it.
-- Transformed data is appended to BigQuery for storage.
-- BigQuery data is connected to Data Studio for visualization.
+| Stage | GCP service | Role |
+|---|---|---|
+| Ingestion | Cloud Storage, Cloud Functions, Pub/Sub | A new CSV in the bucket triggers a Cloud Function that publishes to Pub/Sub; a Python publisher streams records row by row |
+| Processing | Cloud Dataflow (Apache Beam) | Reads both feeds, cleans and aggregates them in fixed time windows |
+| Storage | BigQuery | Scalable analytical store for the processed data |
+| Visualization | Data Studio | Dashboards on vaccination progress |
 
-## Objectives
-- Identify popular vaccines globally and in various countries.
-- Compare trends between partially vaccinated and fully vaccinated individuals.
-- Determine the most utilized vaccine categories worldwide.
-- Identify countries with the highest vaccination rates.
+## Dataset
 
-## Data Ingestion
-### Batch Data Ingestion
-Cloud Functions trigger PubSub when a new CSV file is added to the Google Storage Bucket.
-### Streaming Data Ingestion
-Continuously generated data is published to the PubSub topic.
+**COVID-19 World Vaccination Progress** (Our World in Data): daily country-level data from December 2020, including total vaccinations, people vaccinated, people fully vaccinated, daily vaccinations, vaccination rates and vaccine types.
 
-## Data Preparation
-- Cleaned data by handling missing values and removing unnecessary columns.
+## Pipeline transforms
 
-## Data Processing/Analyzing
-- Analyzed vaccination trends and identified top countries and vaccines.
+`ReadFromPubSub` → `Map` / `FlatMap` (parse and clean) → `window.FixedWindows` → `GroupByKey` / `CoGroupByKey` (aggregate and join) → `Flatten` (merge batch and stream) → `WriteToBigQuery`
 
-## Transforms used in the pipeline
-- `beam.io.ReadFromPubSub`
-- `beam.Map`
-- `beam.window.FixedWindows`
-- `beam.GroupByKey`
-- `beam.CoGroupByKey`
-- `beam.FlatMap`
-- `beam.Flatten`
-- `beam.io.WriteToBigQuery`
+Data preparation handles missing values and drops columns not needed for the analysis.
 
-## Data Storage after Processing
-- BigQuery was chosen for its scalability and ability to process vast amounts of data efficiently.
+## Questions answered
 
-## Data Visualization
-- Google Data Studio was used to visualize the processed data.
+- Which vaccines are used most, globally and by country?
+- How do partial vs. full vaccination trends compare?
+- Which vaccine categories are most widely used?
+- Which countries have the highest vaccination rates?
 
-## Conclusion
-- The project aims to provide meaningful insights into global vaccination programs.
-- Continuous updates are available through our Data Studio Dashboard.
-- Our analysis can aid the general public and governments in monitoring and assessing vaccination efforts.
+## Repository contents
 
-## Future Work
-- Explore correlations between total deaths and vaccinations.
-- Implement machine learning models for vaccination trend forecasting.
+| File | Description |
+|---|---|
+| `publish_vdata.py` | Streams records from `vaccinations-stream.csv` to a Pub/Sub topic |
+| `Pipeline_Final.py`, `merge_pipeline.py` | Apache Beam pipelines (batch + streaming) |
+| `vpipeline_test.py` | Pipeline test script |
+| `vaccinations-batch.csv`, `vaccinations-stream.csv` | Sample batch and streaming input data |
+| `Vaccination_present.pdf` | Project presentation |
 
-For more detailed information and code implementation, refer to the project's source code and documentation.
+## Setup
+
+```bash
+pip install apache-beam[gcp] google-cloud-storage google-cloud-bigquery google-cloud-pubsub
+```
+
+Create a Cloud Storage bucket, a Pub/Sub topic, and a BigQuery dataset in your GCP project, update the project and topic names in the scripts, then run the publisher and launch the Beam pipeline on the Dataflow runner.
+
+## Future work
+
+- Correlate vaccination progress with case and death data
+- Forecast vaccination trends with machine learning
+
+## Team
+
+Shwetarani · Samhitha Upadhyaya · Vamshi Krushna
+
+## Skills demonstrated
+
+Data engineering · batch and stream processing · Apache Beam · GCP (Pub/Sub, Dataflow, BigQuery, Cloud Functions, Cloud Storage) · data visualization
